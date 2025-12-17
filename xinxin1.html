@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>动态详情</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      background: #000;
+      color: white;
+      font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+      padding: 20px;
+      min-height: 100vh;
+    }
+    .loading { text-align: center; padding: 50px 0; }
+    .media-area {
+      width: 100%;
+      height: 60vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: #111;
+      margin: 20px 0;
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    .media-area img,
+    .media-area video {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+    }
+    .info h1 {
+      font-size: 24px;
+      margin: 10px 0;
+      word-break: break-all;
+    }
+    .meta {
+      color: #aaa;
+      font-size: 14px;
+      margin-top: 8px;
+      display: flex;
+      justify-content: space-between;
+    }
+    .error {
+      color: #ff6b6b;
+      text-align: center;
+      padding: 30px;
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <div class="loading">加载中...</div>
+  </div>
+
+  <script>
+    // ========================
+    // 配置区 —— 你只需改这里！
+    // ========================
+    const ENV_ID = "cloud1-1g9losh9b03bb804"; // ←←← 替换成你的环境ID，如 "prod-xxxxx"
+    const API_GATEWAY_URL = `https://service-${ENV_ID}.gz.apigw.tencentcs.com/release/getContent`;
+    // ========================
+
+    // 获取 URL 参数 id
+    const urlParams = new URLSearchParams(window.location.search);
+    const id = urlParams.get('id');
+
+    if (!id) {
+      document.getElementById('app').innerHTML = '<div class="error">无效链接：缺少 id</div>';
+    } else {
+      loadContent(id);
+    }
+
+    async function loadContent(id) {
+      try {
+        const response = await fetch(API_GATEWAY_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id })
+        });
+
+        const result = await response.json();
+
+        if (result.error) throw new Error(result.error);
+
+        renderContent(result);
+      } catch (err) {
+        console.error('加载失败:', err);
+        document.getElementById('app').innerHTML = `<div class="error">加载失败：<br>${err.message}</div>`;
+      }
+    }
+
+    function renderContent(data) {
+      let mediaHtml = '';
+      data.mediaList.forEach(item => {
+        if (item.type === 'video') {
+          mediaHtml += `
+            <video src="${item.url}" controls playsinline style="width:100%;height:100%;">
+              您的浏览器不支持视频播放。
+            </video>
+          `;
+        } else {
+          mediaHtml += `<img src="${item.url}" alt="图片">`;
+        }
+      });
+
+      document.getElementById('app').innerHTML = `
+        <h1 class="title">${data.title || '无标题'}</h1>
+        <div class="media-area">${mediaHtml}</div>
+        <div class="meta">
+          <span>${data.date || ''}</span>
+          <span>${data.location || ''}</span>
+        </div>
+      `;
+    }
+  </script>
+</body>
+</html>
